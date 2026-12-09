@@ -35,6 +35,9 @@
     <Setting Name="TariffaNotte" Type="System.Decimal" Scope="Application">
       <Value Profile="(Default)">1.5</Value>
     </Setting>
+    <Setting Name="CodiceComuneImposta" Type="System.String" Scope="Application">
+      <Value Profile="(Default)">410055022</Value>
+    </Setting>
     <Setting Name="MaxNottiImponibili" Type="System.Int32" Scope="Application">
       <Value Profile="(Default)">4</Value>
     </Setting>

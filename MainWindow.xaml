@@ -65,6 +65,8 @@
                 <DataGridTextColumn Header="Tipo Documento" Binding="{Binding TipoDoc}" />
                 <DataGridTextColumn Header="Numero Documento" Binding="{Binding NumeroDoc}" />
                 <DataGridTextColumn Header="Luogo Ril. Documento" Binding="{Binding LuogoRilascioDoc}" />
+                <DataGridTextColumn Header="Data Ril. Documento" Binding="{Binding DataRilascioDoc}" />
+                <DataGridTextColumn Header="Codice fiscale" Binding="{Binding CodiceFiscale}" />
             </DataGrid.Columns>
             <DataGrid.Resources>
                 <Style TargetType="DataGridRow">

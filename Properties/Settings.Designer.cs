@@ -154,6 +154,15 @@ namespace InvioSchedineAlloggiatiWeb.Properties {
         
         [global::System.Configuration.ApplicationScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("410055022")]
+        public string CodiceComuneImposta {
+            get {
+                return ((string)(this["CodiceComuneImposta"]));
+            }
+        }
+        
+        [global::System.Configuration.ApplicationScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("4")]
         public int MaxNottiImponibili {
             get {

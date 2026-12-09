@@ -1,4 +1,5 @@
-using System;
+﻿using System;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -246,6 +247,41 @@ namespace InvioSchedineAlloggiatiWeb.Models
             get { return line.LuogoRilascioDoc; }
             set { line.LuogoRilascioDoc = Pad(value, 9); }
         }
+
+        // ---------------------------------------------------------------------------------
+        // Dati accessori: non fanno parte del tracciato AlloggiatiWeb, sono usati solo per il
+        // flusso TBPRES (CityTax) e salvati nel file a parte <nome>.citytax.csv (DatiAccessori)
+        // ---------------------------------------------------------------------------------
+
+        /// <summary>Data di rilascio del documento (gg/mm/aaaa, facoltativa)</summary>
+        public string DataRilascioDoc { get; set; } = "";
+
+        /// <summary>Codice fiscale (facoltativo)</summary>
+        public string CodiceFiscale { get; set; } = "";
+
+        /// <summary>Residenza: codice tabella Stati</summary>
+        public string StatoResidenza { get; set; } = "";
+
+        /// <summary>Residenza: codice tabella Comuni (se residente in Italia)</summary>
+        public string ComuneResidenza { get; set; } = "";
+
+        /// <summary>Residenza: sigla provincia (se residente in Italia)</summary>
+        public string ProvinciaResidenza { get; set; } = "";
+
+        /// <summary>Residenza: indirizzo</summary>
+        public string IndirizzoResidenza { get; set; } = "";
+
+        /// <summary>Residenza: CAP</summary>
+        public string CapResidenza { get; set; } = "";
+
+        /// <summary>
+        /// Codice riduzione CityTax; vuoto = automatico (02 per i minori di 14 anni, altrimenti il codice ordinario)
+        /// </summary>
+        public string CodRiduzione { get; set; } = "";
+
+        public bool HaDatiAccessori =>
+            new[] { DataRilascioDoc, CodiceFiscale, StatoResidenza, ComuneResidenza, ProvinciaResidenza,
+                    IndirizzoResidenza, CapResidenza, CodRiduzione }.Any(v => !string.IsNullOrWhiteSpace(v));
 
         // Costruttore da record esistente (parsing da stringa a larghezza fissa)
         public RecordSchedina(string buffer)

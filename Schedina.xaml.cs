@@ -88,6 +88,21 @@ namespace InvioSchedineAlloggiatiWeb
                 tbNumDoc.Text = rs.NumeroDoc.Trim();
             if (cbLuogoDoc.IsEnabled && !string.IsNullOrWhiteSpace(rs.LuogoRilascioDoc))
                 SetComboByCode(cbLuogoDoc, rs.LuogoRilascioDoc.Trim());
+            if (dpDataRilDoc.IsEnabled && DateTime.TryParseExact(rs.DataRilascioDoc, "dd/MM/yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime dataRil))
+                dpDataRilDoc.SelectedDate = dataRil;
+
+            // Dati accessori CityTax
+            tbCodiceFiscale.Text = rs.CodiceFiscale.Trim();
+            // Stato residenza: la SelectionChanged provvede ad abilitare/popolare cbComuneResidenza
+            if (string.IsNullOrWhiteSpace(rs.StatoResidenza))
+                AzzeraResidenza();
+            else
+                SetComboByCode(cbStatoResidenza, rs.StatoResidenza.Trim());
+            tbIndirizzo.Text = rs.IndirizzoResidenza.Trim();
+            tbCap.Text       = rs.CapResidenza.Trim();
+            cbCodRiduzione.ItemsSource   = RiduzioneTBPRES.TabellaConAutomatico;
+            cbCodRiduzione.SelectedValue = rs.CodRiduzione.Trim();
+            if (cbCodRiduzione.SelectedIndex < 0) cbCodRiduzione.SelectedIndex = 0;
 
             // Sottoscrizione degli eventi di modifica DOPO l'inizializzazione:
             // in questo modo _isDirty resta false finché non interviene l'utente.
@@ -100,8 +115,20 @@ namespace InvioSchedineAlloggiatiWeb
             tbCognome.TextChanged                += onText;
             tbNome.TextChanged                   += onText;
             tbNumDoc.TextChanged                 += onText;
+            tbCodiceFiscale.TextChanged          += onText;
+
+            // Aggiorna l'esito del codice fiscale quando cambiano i dati anagrafici
+            tbCognome.TextChanged             += VerificaCodiceFiscale_Changed;
+            tbNome.TextChanged                += VerificaCodiceFiscale_Changed;
+            dpDataNascita.SelectedDateChanged += (s, e) => AggiornaEsitoCodiceFiscale();
+            rbMaschio.Checked                 += (s, e) => AggiornaEsitoCodiceFiscale();
+            rbFemmina.Checked                 += (s, e) => AggiornaEsitoCodiceFiscale();
+            AggiornaEsitoCodiceFiscale();
+            tbIndirizzo.TextChanged              += onText;
+            tbCap.TextChanged                    += onText;
             dpDataArrivo.SelectedDateChanged     += onDate;
             dpDataNascita.SelectedDateChanged    += onDate;
+            dpDataRilDoc.SelectedDateChanged     += onDate;
             iudGiorniPerm.ValueChanged           += onValue;
             rbMaschio.Checked                    += onChecked;
             rbFemmina.Checked                    += onChecked;
@@ -111,6 +138,9 @@ namespace InvioSchedineAlloggiatiWeb
             cbStatoCittadinanza.SelectionChanged += onSelection;
             cbTipoDocumento.SelectionChanged     += onSelection;
             cbLuogoDoc.SelectionChanged          += onSelection;
+            cbStatoResidenza.SelectionChanged    += onSelection;
+            cbComuneResidenza.SelectionChanged   += onSelection;
+            cbCodRiduzione.SelectionChanged      += onSelection;
         }
 
         // Seleziona un elemento del ComboBox per codice.
@@ -153,12 +183,14 @@ namespace InvioSchedineAlloggiatiWeb
             cbTipoDocumento.IsEnabled = haDoc;
             tbNumDoc.IsEnabled        = haDoc;
             cbLuogoDoc.IsEnabled      = haDoc;
+            dpDataRilDoc.IsEnabled    = haDoc;
 
             if (!haDoc)
             {
                 cbTipoDocumento.SelectedItem = null;
                 tbNumDoc.Text = "";
                 cbLuogoDoc.SelectedItem = null;
+                dpDataRilDoc.SelectedDate = null;
             }
         }
 
@@ -205,6 +237,96 @@ namespace InvioSchedineAlloggiatiWeb
                 cbComuneNascita.Text        = "         ";
                 tbProvinciaNascita.Text     = "  ";
             }
+        }
+
+        private void cbStatoResidenza_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            bool isItalia = cbStatoResidenza.SelectedItem is DataRowView selRow &&
+                            selRow.Row.Field<string>("Descrizione").ToUpper() == "ITALIA";
+            cbComuneResidenza.IsEnabled = isItalia;
+
+            if (isItalia)
+            {
+                // Se c'è già un comune di residenza nel record corrente, prova a pre-selezionarlo
+                if (cbComuneResidenza.SelectedItem == null && recordSchedina != null && !string.IsNullOrWhiteSpace(recordSchedina.ComuneResidenza))
+                {
+                    DataRowView comuneRow = cbComuneResidenza.Items.OfType<DataRowView>()
+                        .FirstOrDefault(r => ((string)r["Codice"]).Trim() == recordSchedina.ComuneResidenza.Trim());
+                    if (comuneRow != null)
+                        cbComuneResidenza.SelectedItem = comuneRow;
+                }
+            }
+            else
+            {
+                cbComuneResidenza.SelectedItem = null;
+                cbComuneResidenza.Text         = "";
+                tbProvinciaResidenza.Text      = "";
+            }
+        }
+
+        private void cbComuneResidenza_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            tbProvinciaResidenza.Text = cbComuneResidenza.SelectedItem is DataRowView row
+                ? row.Row.Field<string>("Provincia").ToUpper()
+                : "";
+        }
+
+        private void btnNoResidenza_Click(object sender, RoutedEventArgs e) => AzzeraResidenza();
+
+        private void VerificaCodiceFiscale_Changed(object sender, TextChangedEventArgs e) => AggiornaEsitoCodiceFiscale();
+
+        private Misc.CodiceFiscale.Esito VerificaCodiceFiscale() =>
+            Misc.CodiceFiscale.Verifica(tbCodiceFiscale.Text, tbCognome.Text, tbNome.Text,
+                                        dpDataNascita.SelectedDate, rbFemmina.IsChecked == true ? "F" : "M");
+
+        // Esito sintetico accanto al campo: verde se valido e coerente, arancione se incoerente, rosso se non valido
+        private void AggiornaEsitoCodiceFiscale()
+        {
+            if (tbEsitoCF == null) return;
+            string cf = tbCodiceFiscale.Text.Trim();
+            if (cf.Length == 0)
+            {
+                tbEsitoCF.Text = "";
+                tbEsitoCF.ToolTip = null;
+                return;
+            }
+            if (cf.Length < 16)
+            {
+                tbEsitoCF.Text = $"{cf.Length}/16 caratteri";
+                tbEsitoCF.Foreground = Brushes.DimGray;
+                tbEsitoCF.ToolTip = null;
+                return;
+            }
+
+            var esito = VerificaCodiceFiscale();
+            if (!esito.Valido)
+            {
+                tbEsitoCF.Text = "✗ " + esito.ErroreFormale;
+                tbEsitoCF.Foreground = Brushes.Firebrick;
+                tbEsitoCF.ToolTip = null;
+            }
+            else if (!esito.Coerente)
+            {
+                tbEsitoCF.Text = "⚠ non coerente: " + string.Join(", ", esito.Incoerenze.Select(i => i.Split(' ')[0]));
+                tbEsitoCF.Foreground = Brushes.DarkOrange;
+                tbEsitoCF.ToolTip = "Dati non coerenti con il codice fiscale:\n- " + string.Join("\n- ", esito.Incoerenze);
+            }
+            else
+            {
+                tbEsitoCF.Text = "✓ valido";
+                tbEsitoCF.Foreground = Brushes.ForestGreen;
+                tbEsitoCF.ToolTip = "Formato, carattere di controllo, cognome, nome, data di nascita e sesso verificati (il luogo di nascita non è verificabile)";
+            }
+        }
+
+        private void AzzeraResidenza()
+        {
+            cbStatoResidenza.SelectedItem = null;
+            cbStatoResidenza.Text         = "";
+            cbComuneResidenza.SelectedItem = null;
+            cbComuneResidenza.Text         = "";
+            cbComuneResidenza.IsEnabled    = false;
+            tbProvinciaResidenza.Text      = "";
         }
 
         private void cb_Loaded(object sender, RoutedEventArgs e)
@@ -316,6 +438,59 @@ namespace InvioSchedineAlloggiatiWeb
                     cbLuogoDoc.Focus();
                     return;
                 }
+                if (dpDataRilDoc.SelectedDate.HasValue &&
+                    (dpDataRilDoc.SelectedDate.Value > DateTime.Today || dpDataRilDoc.SelectedDate.Value < dpDataNascita.SelectedDate.Value))
+                {
+                    MessageBox.Show("La Data di Rilascio del Documento deve essere compresa tra la data di nascita e oggi.", "Dati non validi", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    dpDataRilDoc.Focus();
+                    return;
+                }
+            }
+
+            // Dati accessori CityTax (facoltativi)
+            string codiceFiscale = tbCodiceFiscale.Text.Trim();
+            if (codiceFiscale.Length > 0)
+            {
+                var esitoCF = VerificaCodiceFiscale();
+                if (!esitoCF.Valido)
+                {
+                    MessageBox.Show($"Codice Fiscale non valido: {esitoCF.ErroreFormale}.", "Dati non validi", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    tbCodiceFiscale.Focus();
+                    return;
+                }
+                if (!esitoCF.Coerente)
+                {
+                    var risposta = MessageBox.Show(
+                        "Il Codice Fiscale non è coerente con i dati anagrafici:\n- " + string.Join("\n- ", esitoCF.Incoerenze) +
+                        "\n\nSalvare comunque?",
+                        "Verifica Codice Fiscale", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+                    if (risposta != MessageBoxResult.Yes)
+                    {
+                        tbCodiceFiscale.Focus();
+                        return;
+                    }
+                }
+            }
+            DataRowView statoResRow = cbStatoResidenza.SelectedItem as DataRowView;
+            if (statoResRow == null && !string.IsNullOrWhiteSpace(cbStatoResidenza.Text))
+            {
+                MessageBox.Show("Selezionare lo Stato di Residenza dall'elenco (oppure svuotarlo con ✕).", "Dati non validi", MessageBoxButton.OK, MessageBoxImage.Warning);
+                cbStatoResidenza.Focus();
+                return;
+            }
+            bool residenzaItalia = statoResRow != null && statoResRow.Row.Field<string>("Descrizione").ToUpper() == "ITALIA";
+            if (residenzaItalia && !(cbComuneResidenza.SelectedItem is DataRowView))
+            {
+                MessageBox.Show("Selezionare il Comune di Residenza.", "Dati mancanti", MessageBoxButton.OK, MessageBoxImage.Warning);
+                cbComuneResidenza.Focus();
+                return;
+            }
+            string cap = tbCap.Text.Trim();
+            if (residenzaItalia && cap.Length > 0 && !System.Text.RegularExpressions.Regex.IsMatch(cap, "^[0-9]{5}$"))
+            {
+                MessageBox.Show("Il CAP deve essere composto da 5 cifre.", "Dati non validi", MessageBoxButton.OK, MessageBoxImage.Warning);
+                tbCap.Focus();
+                return;
             }
 
             // --- Salvataggio nel record ---
@@ -346,13 +521,23 @@ namespace InvioSchedineAlloggiatiWeb
                 recordSchedina.TipoDoc          = ((string)((DataRowView)cbTipoDocumento.SelectedItem)["Codice"]).Trim();
                 recordSchedina.NumeroDoc        = tbNumDoc.Text;
                 recordSchedina.LuogoRilascioDoc = ((string)((DataRowView)cbLuogoDoc.SelectedItem)["Codice"]).Trim();
+                recordSchedina.DataRilascioDoc  = dpDataRilDoc.SelectedDate?.ToString("dd/MM/yyyy") ?? "";
             }
             else
             {
                 recordSchedina.TipoDoc          = "";
                 recordSchedina.NumeroDoc        = "";
                 recordSchedina.LuogoRilascioDoc = "";
+                recordSchedina.DataRilascioDoc  = "";
             }
+
+            recordSchedina.CodiceFiscale      = codiceFiscale;
+            recordSchedina.StatoResidenza     = statoResRow != null ? ((string)statoResRow["Codice"]).Trim() : "";
+            recordSchedina.ComuneResidenza    = residenzaItalia ? ((string)((DataRowView)cbComuneResidenza.SelectedItem)["Codice"]).Trim() : "";
+            recordSchedina.ProvinciaResidenza = residenzaItalia ? tbProvinciaResidenza.Text.Trim() : "";
+            recordSchedina.IndirizzoResidenza = tbIndirizzo.Text.Trim();
+            recordSchedina.CapResidenza       = cap;
+            recordSchedina.CodRiduzione       = (cbCodRiduzione.SelectedValue as string) ?? "";
 
             DialogResult = true;
         }

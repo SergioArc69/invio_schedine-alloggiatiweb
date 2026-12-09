@@ -7,7 +7,7 @@
         xmlns:xctk="clr-namespace:Xceed.Wpf.Toolkit;assembly=Xceed.Wpf.Toolkit"
         xmlns:local="clr-namespace:InvioSchedineAlloggiatiWeb"
         mc:Ignorable="d"
-        Title="Schedina" Height="510" Width="565">
+        Title="Schedina" Height="720" Width="565">
     <Grid Margin="0,0,0,0">
         <Grid.RowDefinitions>
             <RowDefinition Height="10"/>
@@ -20,6 +20,13 @@
             <RowDefinition Height="30"/>
             <RowDefinition Height="30"/>
             <RowDefinition Height="30"/>
+            <RowDefinition Height="30"/>
+            <RowDefinition Height="30"/>
+            <RowDefinition Height="30"/>
+            <RowDefinition Height="30"/>
+            <RowDefinition Height="30"/>
+            <RowDefinition Height="30"/>
+            <RowDefinition Height="26"/>
             <RowDefinition Height="30"/>
             <RowDefinition Height="30"/>
             <RowDefinition Height="30"/>
@@ -118,9 +125,55 @@
                 </DataTemplate>
             </ComboBox.ItemTemplate>
         </ComboBox>
+
+        <!-- Dati accessori per CityTax (non inviati ad AlloggiatiWeb) -->
+        <DockPanel Grid.Row="15" Margin="10,4,10,0">
+            <Label Content="Dati per CityTax (facoltativi, non inviati ad AlloggiatiWeb)" FontWeight="Bold" FontSize="11" Padding="0,0,8,0" VerticalAlignment="Center"/>
+            <Separator VerticalAlignment="Center"/>
+        </DockPanel>
         
-        <Button x:Name="btnCancel" Content="Annulla" HorizontalAlignment="Right" Margin="0,0,100,0" Grid.Row="16" VerticalAlignment="Center" Width="75" Click="btnCancel_Click"/>
-        <Button x:Name="btnOk" Content="Salva" HorizontalAlignment="Right" Margin="0,0,10,0" Grid.Row="16" VerticalAlignment="Center" Width="75" Click="btnOk_Click"/>
+        <Label x:Name="lblDataRilDoc" Content="Data Rilascio Documento:" Grid.Row="16" HorizontalAlignment="Left" Margin="10,1,0,0" Width="160" Height="27"/>
+        <DatePicker x:Name="dpDataRilDoc" DisplayDateEnd="{Binding Mode=OneWay, Source={x:Static System:DateTime.Today}}" HorizontalAlignment="Left" Margin="170,0,0,0" Grid.Row="16" VerticalAlignment="Center"
+                    ToolTip="Facoltativa: usata solo per il file TBPRES (CityTax)"/>        
+
+        <Label x:Name="lblCodiceFiscale" Content="Codice Fiscale:" Grid.Row="17" HorizontalAlignment="Left" Margin="10,1,0,0" Width="160" Height="27"/>
+        <TextBox x:Name="tbCodiceFiscale" MaxLength="16" Margin="170,0,0,0" Grid.Row="17" HorizontalAlignment="Left" VerticalAlignment="Center" Width="160" CharacterCasing="Upper"
+                 FontFamily="Consolas" TextChanged="VerificaCodiceFiscale_Changed"/>
+        <TextBlock x:Name="tbEsitoCF" Grid.Row="17" HorizontalAlignment="Left" Margin="338,0,0,0" Width="200" VerticalAlignment="Center" FontSize="11" TextWrapping="Wrap"/>
+
+        <Label x:Name="lblStatoResidenza" Content="Stato di Residenza:" Grid.Row="18" HorizontalAlignment="Left" Margin="10,1,0,0" Width="160" Height="27"/>
+        <ComboBox x:Name="cbStatoResidenza" Grid.Row="18" HorizontalAlignment="Left" Margin="170,0,0,0" Width="300" Height="27" VerticalAlignment="Center"
+                  IsEditable="True" IsTextSearchEnabled="True" TextSearch.TextPath="Descrizione" Loaded="cb_Loaded" SelectionChanged="cbStatoResidenza_SelectionChanged" >
+            <ComboBox.ItemTemplate>
+                <DataTemplate>
+                    <TextBlock Text="{Binding Descrizione}" Tag="{Binding Codice}" />
+                </DataTemplate>
+            </ComboBox.ItemTemplate>
+        </ComboBox>
+        <Button x:Name="btnNoResidenza" Content="✕" ToolTip="Nessuna residenza" Grid.Row="18" HorizontalAlignment="Left" Margin="475,0,0,0" Width="24" Height="24" VerticalAlignment="Center" Click="btnNoResidenza_Click"/>
+
+        <Label x:Name="lblComuneResidenza" Content="Comune di Residenza:" Grid.Row="19" HorizontalAlignment="Left" Margin="10,1,0,0" Width="160" Height="27"/>
+        <ComboBox x:Name="cbComuneResidenza" Grid.Row="19" HorizontalAlignment="Left" Margin="170,0,0,0" Width="300" Height="27" VerticalAlignment="Center"
+                  IsEditable="True" IsTextSearchEnabled="True" TextSearch.TextPath="Descrizione" Loaded="cb_Loaded" SelectionChanged="cbComuneResidenza_SelectionChanged" IsEnabled="False" >
+            <ComboBox.ItemTemplate>
+                <DataTemplate>
+                    <TextBlock Text="{Binding Descrizione}" Tag="{Binding Codice}" />
+                </DataTemplate>
+            </ComboBox.ItemTemplate>
+        </ComboBox>
+        <TextBox x:Name="tbProvinciaResidenza" Text="" Margin="475,0,0,0" Grid.Row="19" HorizontalAlignment="Left" VerticalAlignment="Center" Width="30" IsReadOnly="True"/>
+
+        <Label x:Name="lblIndirizzo" Content="Indirizzo di Residenza:" Grid.Row="20" HorizontalAlignment="Left" Margin="10,1,0,0" Width="160" Height="27"/>
+        <TextBox x:Name="tbIndirizzo" MaxLength="60" Margin="170,0,0,0" Grid.Row="20" HorizontalAlignment="Left" VerticalAlignment="Center" Width="220" CharacterCasing="Upper"/>
+        <Label Content="CAP:" Grid.Row="20" HorizontalAlignment="Left" Margin="395,1,0,0" Height="27"/>
+        <TextBox x:Name="tbCap" MaxLength="5" Margin="430,0,0,0" Grid.Row="20" HorizontalAlignment="Left" VerticalAlignment="Center" Width="40" CharacterCasing="Upper"/>
+
+        <Label x:Name="lblCodRiduzione" Content="Riduzione imposta:" Grid.Row="21" HorizontalAlignment="Left" Margin="10,1,0,0" Width="160" Height="27"/>
+        <ComboBox x:Name="cbCodRiduzione" Grid.Row="21" HorizontalAlignment="Left" Margin="170,0,0,0" Width="330" Height="27" VerticalAlignment="Center"
+                  DisplayMemberPath="Etichetta" SelectedValuePath="Codice"/>
+
+        <Button x:Name="btnCancel" Content="Annulla" HorizontalAlignment="Right" Margin="0,0,100,0" Grid.Row="23" VerticalAlignment="Center" Width="75" Click="btnCancel_Click"/>
+        <Button x:Name="btnOk" Content="Salva" HorizontalAlignment="Right" Margin="0,0,10,0" Grid.Row="23" VerticalAlignment="Center" Width="75" Click="btnOk_Click"/>
 
     </Grid>
 </Window>

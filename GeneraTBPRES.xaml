@@ -34,7 +34,7 @@
         </StackPanel>
 
         <TextBlock Grid.Row="2" TextWrapping="Wrap" Margin="4,0,0,4" FontSize="11" Foreground="DimGray"
-                   Text="Codice riduzione per ogni ospite (i minori di 14 anni alla data di arrivo sono proposti con il codice 02):"/>
+                   Text="Codice riduzione per ogni ospite (proposti in automatico: 13 ai residenti nel comune, 02 ai minori di 14 anni alla data di arrivo):"/>
 
         <DataGrid x:Name="dgOspiti" Grid.Row="3" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
                   CanUserSortColumns="False" HeadersVisibility="Column" SelectionUnit="Cell">

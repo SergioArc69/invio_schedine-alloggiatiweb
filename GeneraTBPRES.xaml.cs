@@ -150,6 +150,10 @@ namespace InvioSchedineAlloggiatiWeb
                 return;
             }
 
+            // I codici riduzione scelti esplicitamente vengono ricordati nelle schedine (dati accessori)
+            foreach (var o in ospiti.Where(o => o.SceltoDallUtente))
+                o.Schedina.CodRiduzione = o.CodRiduzione;
+
             // Memorizza i valori come predefiniti per i soggiorni successivi
             settingsDef.CartellaTBPRES = cartella;
             settingsDef.TBPRES_Stanza = stanza;

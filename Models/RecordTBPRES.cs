@@ -15,7 +15,12 @@ namespace InvioSchedineAlloggiatiWeb.Models
         public string Codice { get; set; }
         public string Descrizione { get; set; }
         public int PercEsenzione { get; set; }
-        public string Etichetta => $"{Codice} - {Descrizione}";
+        public string Etichetta => string.IsNullOrEmpty(Codice) ? Descrizione : $"{Codice} - {Descrizione}";
+
+        /// <summary>Voci per la schedina: in testa l'opzione "automatico" (codice vuoto)</summary>
+        public static List<RiduzioneTBPRES> TabellaConAutomatico =>
+            new[] { new RiduzioneTBPRES { Codice = "", Descrizione = "Automatico (residenti: 13, minori di 14 anni: 02, altri: nessuna)" } }
+            .Concat(Tabella).ToList();
 
         public static int Esenzione(string codice) =>
             Tabella.FirstOrDefault(r => r.Codice == codice)?.PercEsenzione ?? 0;
@@ -56,10 +61,14 @@ namespace InvioSchedineAlloggiatiWeb.Models
             {
                 if (codRiduzione == value) return;
                 codRiduzione = value;
+                SceltoDallUtente = true;
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(CodRiduzione)));
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Imposta)));
             }
         }
+
+        /// <summary>True se il codice riduzione è stato scelto esplicitamente nella finestra TBPRES</summary>
+        public bool SceltoDallUtente { get; private set; }
 
         /// <summary>Imposta di soggiorno dell'intero soggiorno, al netto della riduzione</summary>
         public decimal Imposta => TBPRES.Imposta(Notti, CodRiduzione);
@@ -81,7 +90,10 @@ namespace InvioSchedineAlloggiatiWeb.Models
                 if (nascita.AddYears(eta) > dataArrivo) eta--;
                 Eta = eta;
             }
-            CodRiduzione = Eta.HasValue && Eta.Value < 14 ? "02" : codOrdinario;
+            codRiduzione = !string.IsNullOrWhiteSpace(schedina.CodRiduzione) ? schedina.CodRiduzione.Trim()
+                         : TBPRES.ResidenteNelComune(schedina) ? "13"
+                         : Eta.HasValue && Eta.Value < 14 ? "02"
+                         : codOrdinario;
         }
     }
 
@@ -112,6 +124,12 @@ namespace InvioSchedineAlloggiatiWeb.Models
         // (sezione applicationSettings) senza ricompilare
         public static decimal TariffaNotte => Math.Max(0m, Properties.Settings.Default.TariffaNotte);
         public static int MaxNottiImponibili => Math.Max(0, Properties.Settings.Default.MaxNottiImponibili);
+
+        /// <summary>Codice (tabella Comuni AlloggiatiWeb) del comune che applica l'imposta (Narni: 410055022)</summary>
+        public static string CodiceComuneImposta => (Properties.Settings.Default.CodiceComuneImposta ?? "").Trim();
+
+        public static bool ResidenteNelComune(RecordSchedina rs) =>
+            CodiceComuneImposta.Length > 0 && (rs.ComuneResidenza ?? "").Trim() == CodiceComuneImposta;
 
         /// <summary>Notti imponibili (entro il limite) comprese tra due notti del soggiorno [da, a)</summary>
         public static int NottiImponibili(int daNotte, int aNotte) =>
@@ -180,6 +198,7 @@ namespace InvioSchedineAlloggiatiWeb.Models
         {
             var rs = o.Schedina;
             string dataNascita = TryParseData(rs.DataNascita, out DateTime dn) ? dn.ToString("yyyyMMdd") : "";
+            string dataRilascio = TryParseData(rs.DataRilascioDoc, out DateTime dr) ? dr.ToString("yyyyMMdd") : "";
             string sesso = rs.Sesso.Trim() == "1" ? "M" : rs.Sesso.Trim() == "2" ? "F" : "";
 
             var sb = new StringBuilder(LunghezzaRecord);
@@ -196,15 +215,15 @@ namespace InvioSchedineAlloggiatiWeb.Models
             sb.Append(CodLimiteImposta);                                 //  59-60   COD_LIMITE_IMPOSTA
             sb.Append(A(rs.Cognome, 30));                                //  61-90   COGNOME
             sb.Append(A(rs.Nome, 30));                                   //  91-120  NOME
-            sb.Append(A("", 16));                                        // 121-136  COD_FISCALE
+            sb.Append(A(rs.CodiceFiscale, 16));                          // 121-136  COD_FISCALE
             sb.Append(N(dataNascita, 8));                                // 137-144  DATA_NAS
             sb.Append(A("", 35));                                        // 145-179  FILLER
             sb.Append(A(rs.ProvinciaNascita, 2));                        // 180-181  PROV_NAS
             sb.Append(A("", 35));                                        // 182-216  FILLER
-            sb.Append(A("", 60));                                        // 217-276  INDIRIZZO
-            sb.Append(A("", 5));                                         // 277-281  CAP
+            sb.Append(A(rs.IndirizzoResidenza, 60));                     // 217-276  INDIRIZZO
+            sb.Append(A(rs.CapResidenza, 5));                            // 277-281  CAP
             sb.Append(A("", 35));                                        // 282-316  FILLER
-            sb.Append(A("", 2));                                         // 317-318  PROV_RES
+            sb.Append(A(rs.ProvinciaResidenza, 2));                      // 317-318  PROV_RES
             sb.Append(A("", 35));                                        // 319-353  FILLER
             sb.Append(A("", 20));                                        // 354-373  TELEFONO
             sb.Append(A("", 20));                                        // 374-393  FAX
@@ -212,14 +231,14 @@ namespace InvioSchedineAlloggiatiWeb.Models
             sb.Append(A("", 30));                                        // 644-673  FILLER
             sb.Append(A(rs.NumeroDoc, 20));                              // 674-693  NUM_DOC
             sb.Append(A("", 10));                                        // 694-703  FILLER
-            sb.Append(N("", 8));                                         // 704-711  DATA_RIL
+            sb.Append(N(dataRilascio, 8));                               // 704-711  DATA_RIL
             sb.Append("000");                                            // 712-714  PRIVACY1..3
             sb.Append(N(rs.TipoAlloggiato, 2));                          // 715-716  Cod_Tipo_Alloggiato
             sb.Append(N(rs.ComuneNascita, 9));                           // 717-725  Cod_Comune_Nascita
             sb.Append(N(rs.StatoNascita, 9));                            // 726-734  Cod_Stato_Nascita
             sb.Append(N(rs.Cittadinanza, 9));                            // 735-743  Cod_Cittadinanza
-            sb.Append(N("", 9));                                         // 744-752  Cod_Comune_Residenza
-            sb.Append(N("", 9));                                         // 753-761  Cod_Stato_Residenza
+            sb.Append(N(rs.ComuneResidenza, 9));                         // 744-752  Cod_Comune_Residenza
+            sb.Append(N(rs.StatoResidenza, 9));                          // 753-761  Cod_Stato_Residenza
             sb.Append(A(rs.TipoDoc, 5));                                 // 762-766  Cod_Tipo_Documento
             sb.Append(N(rs.LuogoRilascioDoc, 9));                        // 767-775  Luogo_Ril_Documento
             sb.Append(A(sesso, 1));                                      // 776      Sesso

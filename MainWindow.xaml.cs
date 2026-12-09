@@ -261,6 +261,16 @@ namespace InvioSchedineAlloggiatiWeb
                     schedine.Add(rs);
                 }
 
+                try
+                {
+                    string esitoAccessori = DatiAccessori.Carica(dialog.FileName, schedine);
+                    tbEsitoVerifica.Text = esitoAccessori ?? "Nessun file di dati accessori (CityTax) per queste schedine.";
+                }
+                catch (Exception ex)
+                {
+                    tbEsitoVerifica.Text = $"Errore lettura dati accessori: {ex.Message}";
+                }
+
                 dgSchedine.ItemsSource = schedine;
                 lblNumSchedine.Content = string.Format("Tot. schedine: {0}", schedine.Count);
                 btnSaveSchedine.IsEnabled = schedine.Count > 0;
@@ -305,7 +315,10 @@ namespace InvioSchedineAlloggiatiWeb
             {
                 string[] lines = schedine.Select(rs => rs.ToString()).ToArray();
                 File.WriteAllLines(dialog.FileName, lines, Encoding.Default);
-                sbItem.Content = string.Format("File schedine salvato: {0}", dialog.FileName);
+                DatiAccessori.Salva(dialog.FileName, schedine);
+                sbItem.Content = schedine.Any(rs => rs.HaDatiAccessori)
+                    ? string.Format("File schedine salvato: {0} (dati accessori in {1})", dialog.FileName, System.IO.Path.GetFileName(DatiAccessori.PercorsoFile(dialog.FileName)))
+                    : string.Format("File schedine salvato: {0}", dialog.FileName);
             }
             catch (Exception ex)
             {
@@ -471,6 +484,8 @@ namespace InvioSchedineAlloggiatiWeb
             schedina.cbStatoCittadinanza.ItemsSource = dtStati.AsDataView();
             schedina.cbTipoDocumento.ItemsSource    = dtTipiDocumento.AsDataView();
             schedina.cbLuogoDoc.ItemsSource         = dtLuoghi.AsDataView();
+            schedina.cbStatoResidenza.ItemsSource    = dtStati.AsDataView();
+            schedina.cbComuneResidenza.ItemsSource   = dtComuni.AsDataView();
             schedina.SetRecord(rs);
 
             bool? rc = schedina.ShowDialog();
@@ -535,6 +550,8 @@ namespace InvioSchedineAlloggiatiWeb
             schedina.cbStatoCittadinanza.ItemsSource = dtStati.AsDataView();
             schedina.cbTipoDocumento.ItemsSource     = dtTipiDocumento.AsDataView();
             schedina.cbLuogoDoc.ItemsSource          = dtLuoghi.AsDataView();
+            schedina.cbStatoResidenza.ItemsSource    = dtStati.AsDataView();
+            schedina.cbComuneResidenza.ItemsSource   = dtComuni.AsDataView();
             schedina.SetRecord(rs);
 
             bool? rc = schedina.ShowDialog();

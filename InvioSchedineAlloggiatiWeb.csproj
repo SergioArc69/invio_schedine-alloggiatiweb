@@ -27,7 +27,7 @@
     <MapFileExtensions>true</MapFileExtensions>
     <AutorunEnabled>true</AutorunEnabled>
     <ApplicationRevision>0</ApplicationRevision>
-    <ApplicationVersion>2.0.0.0</ApplicationVersion>
+    <ApplicationVersion>3.0.0.0</ApplicationVersion>
     <UseApplicationTrust>false</UseApplicationTrust>
     <CreateDesktopShortcut>true</CreateDesktopShortcut>
     <PublishWizardCompleted>true</PublishWizardCompleted>
@@ -119,6 +119,14 @@
       <SubType>Designer</SubType>
     </ApplicationDefinition>
     <Compile Include="Models\RecordSchedina.cs" />
+    <Compile Include="Models\RecordTBPRES.cs" />
+    <Compile Include="GeneraTBPRES.xaml.cs">
+      <DependentUpon>GeneraTBPRES.xaml</DependentUpon>
+    </Compile>
+    <Page Include="GeneraTBPRES.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
     <Compile Include="Schedina.xaml.cs">
       <DependentUpon>Schedina.xaml</DependentUpon>
     </Compile>

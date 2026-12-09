@@ -82,5 +82,83 @@ namespace InvioSchedineAlloggiatiWeb.Properties {
                 this["CartellaRicevute"] = value;
             }
         }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute(".")]
+        public string CartellaTBPRES {
+            get {
+                return ((string)(this["CartellaTBPRES"]));
+            }
+            set {
+                this["CartellaTBPRES"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("1")]
+        public int TBPRES_Stanza {
+            get {
+                return ((int)(this["TBPRES_Stanza"]));
+            }
+            set {
+                this["TBPRES_Stanza"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("15:00")]
+        public string TBPRES_OraArrivo {
+            get {
+                return ((string)(this["TBPRES_OraArrivo"]));
+            }
+            set {
+                this["TBPRES_OraArrivo"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("10:00")]
+        public string TBPRES_OraPartenza {
+            get {
+                return ((string)(this["TBPRES_OraPartenza"]));
+            }
+            set {
+                this["TBPRES_OraPartenza"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("01")]
+        public string TBPRES_CodOrdinario {
+            get {
+                return ((string)(this["TBPRES_CodOrdinario"]));
+            }
+            set {
+                this["TBPRES_CodOrdinario"] = value;
+            }
+        }
+        
+        [global::System.Configuration.ApplicationScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("1.5")]
+        public decimal TariffaNotte {
+            get {
+                return ((decimal)(this["TariffaNotte"]));
+            }
+        }
+        
+        [global::System.Configuration.ApplicationScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("4")]
+        public int MaxNottiImponibili {
+            get {
+                return ((int)(this["MaxNottiImponibili"]));
+            }
+        }
     }
 }

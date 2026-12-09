@@ -21,35 +21,34 @@
             <StatusBarItem x:Name="sbItem" Content="WSToken not generated yet!" Height="25" VerticalAlignment="Stretch"/>
         </StatusBar>
 
-        <StackPanel x:Name="spCredenziali" Orientation="Horizontal" VerticalAlignment="Center" Width="auto" Grid.ColumnSpan="3">
-            <CheckBox x:Name="cbAbilitaModificaCredenziali" Content="Abilita modifica" HorizontalAlignment="Left" Margin="10,0,0,0" Width="105" VerticalAlignment="Center" Click="cbAbilitaModificaCredenziali_Clicked"/>
-            <Label x:Name="lblUsername" Content="Username:" HorizontalAlignment="Left" Width="67" VerticalAlignment="Center" Margin="10,0,0,0" />
-            <TextBox x:Name="tbUsername" TextWrapping="NoWrap" Text="" Width="80" VerticalAlignment="Center" HorizontalAlignment="Left" IsEnabled="False" TextChanged="tbUsername_Changed"/>
-            <Label x:Name="lblPassword" Content="Password:" HorizontalAlignment="Left" Width="63" VerticalAlignment="Center" Margin="10,0,0,0" />
-            <PasswordBox x:Name="pbPassword" Width="80" VerticalAlignment="Center" HorizontalAlignment="Left" IsEnabled="False" PasswordChanged="pbPassword_Changed"/>
-            <TextBox x:Name="tbPassword" Width="80" VerticalAlignment="Center" HorizontalAlignment="Left" Text="{Binding Password, Mode=TwoWay, ElementName=pbPassword}" Visibility="Collapsed" />
-            <CheckBox x:Name="cbShowPassword" Content="Show password" HorizontalAlignment="Left" VerticalAlignment="Center"  Checked="cbShowPassword_Checked" Unchecked="cbShowPassword_Unchecked" />
-            <Label x:Name="lblWSKey" Content="WSKey:" HorizontalAlignment="Left" Width="50" VerticalAlignment="Center" Margin="10,0,0,0" />
-            <TextBox x:Name="tbWsKey" TextWrapping="NoWrap" Text="" Width="135" VerticalAlignment="Center" HorizontalAlignment="Left" IsEnabled="False" TextChanged="tbWsKey_Changed"/>
-            <Button x:Name="btnLogin" Content="Login" Margin="10,0,0,0" Height="20" Width="50" HorizontalAlignment="Right" VerticalAlignment="Center" Click="btnLogin_Click" />
-        </StackPanel>
+        <DockPanel x:Name="spCredenziali" LastChildFill="True" VerticalAlignment="Center" Grid.ColumnSpan="3">
+            <Button x:Name="btnLogin" DockPanel.Dock="Right" Content="Login" Margin="10,0,5,0" Height="20" Width="50" VerticalAlignment="Center" Click="btnLogin_Click" />
+            <CheckBox x:Name="cbAbilitaModificaCredenziali" DockPanel.Dock="Left" Content="Abilita modifica" Margin="10,0,0,0" Width="105" VerticalAlignment="Center" Click="cbAbilitaModificaCredenziali_Clicked"/>
+            <Label x:Name="lblUsername" DockPanel.Dock="Left" Content="Username:" Width="67" VerticalAlignment="Center" Margin="10,0,0,0" />
+            <TextBox x:Name="tbUsername" DockPanel.Dock="Left" TextWrapping="NoWrap" Text="" Width="80" VerticalAlignment="Center" IsEnabled="False" TextChanged="tbUsername_Changed"/>
+            <Label x:Name="lblPassword" DockPanel.Dock="Left" Content="Password:" Width="63" VerticalAlignment="Center" Margin="10,0,0,0" />
+            <PasswordBox x:Name="pbPassword" DockPanel.Dock="Left" Width="80" VerticalAlignment="Center" IsEnabled="False" PasswordChanged="pbPassword_Changed"/>
+            <TextBox x:Name="tbPassword" DockPanel.Dock="Left" Width="80" VerticalAlignment="Center" Text="{Binding Password, Mode=TwoWay, ElementName=pbPassword}" Visibility="Collapsed" />
+            <CheckBox x:Name="cbShowPassword" DockPanel.Dock="Left" Content="Show password" VerticalAlignment="Center"  Checked="cbShowPassword_Checked" Unchecked="cbShowPassword_Unchecked" />
+            <Label x:Name="lblWSKey" DockPanel.Dock="Left" Content="WSKey:" Width="50" VerticalAlignment="Center" Margin="10,0,0,0" />
+            <TextBox x:Name="tbWsKey" TextWrapping="NoWrap" Text="" MinWidth="100" VerticalAlignment="Center" IsEnabled="False" TextChanged="tbWsKey_Changed"/>
+        </DockPanel>
 
-        <StackPanel x:Name="spToken" Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center" Grid.ColumnSpan="3">
-            <Label x:Name="lblTokenCaption" Content="Token:" HorizontalAlignment="Left" Width="45" VerticalAlignment="Center" Margin="10,0,0,0" FontSize="10" />
-            <Label x:Name="lblToken" Content="-----" VerticalAlignment="Center" HorizontalAlignment="Left" Width="340" FontSize="10" />
-
-            <Label x:Name="lblIssueCaption" Content="Emissione:" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="5,0,0,0" FontSize="10" />
-            <Label x:Name="lblIssue" Content="--/--/---- --:--:--" HorizontalAlignment="Left" VerticalAlignment="Center" FontSize="10" Width="100" />
-
-            <Label x:Name="lblExpirationCaption" Content="Scadenza:" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="5,0,0,0" FontSize="10" />
-            <Label x:Name="lblExpiration" Content="--/--/---- --:--:--" HorizontalAlignment="Left" VerticalAlignment="Center" FontSize="10" Width="100" />
-            <Button x:Name="btnCheckToken" Content="Ck Token" Margin="8,0,0,0" Height="20" Width="60" HorizontalAlignment="Right" IsEnabled="False" VerticalAlignment="Center" Click="btnCheckToken_Click" />
-        </StackPanel>
+        <DockPanel x:Name="spToken" Grid.Row="1" LastChildFill="True" VerticalAlignment="Center" Grid.ColumnSpan="3">
+            <Button x:Name="btnCheckToken" DockPanel.Dock="Right" Content="Ck Token" Margin="8,0,5,0" Height="20" Width="60" IsEnabled="False" VerticalAlignment="Center" Click="btnCheckToken_Click" />
+            <Label x:Name="lblExpiration" DockPanel.Dock="Right" Content="--/--/---- --:--:--" VerticalAlignment="Center" FontSize="10" Width="100" />
+            <Label x:Name="lblExpirationCaption" DockPanel.Dock="Right" Content="Scadenza:" VerticalAlignment="Center" Margin="5,0,0,0" FontSize="10" />
+            <Label x:Name="lblIssue" DockPanel.Dock="Right" Content="--/--/---- --:--:--" VerticalAlignment="Center" FontSize="10" Width="100" />
+            <Label x:Name="lblIssueCaption" DockPanel.Dock="Right" Content="Emissione:" VerticalAlignment="Center" Margin="5,0,0,0" FontSize="10" />
+            <Label x:Name="lblTokenCaption" DockPanel.Dock="Left" Content="Token:" Width="45" VerticalAlignment="Center" Margin="10,0,0,0" FontSize="10" />
+            <Label x:Name="lblToken" Content="-----" VerticalAlignment="Center" FontSize="10" />
+        </DockPanel>
         
         <Button x:Name="btnLoadSchedine" Content="Carica file Schedine" HorizontalAlignment="Left" Height="23" Margin="5,4,0,0" Grid.Row="2" VerticalAlignment="Top" Width="115" Click="btnLoadSchedine_Click"/>
-        <Button x:Name="btnAddSchedina"  Content="Aggiungi Schedina" HorizontalAlignment="Left" Height="23" Margin="125,4,0,0" Grid.Row="2" VerticalAlignment="Top" Width="115" Click="btnAddSchedina_Click"  IsEnabled="False"/>
+        <Button x:Name="btnAddSchedina"  Content="Aggiungi Schedina" HorizontalAlignment="Left" Height="23" Margin="125,4,0,0" Grid.Row="2" VerticalAlignment="Top" Width="115" Click="btnAddSchedina_Click"/>
         <Button x:Name="btnSaveSchedine"    Content="Salva file Schedine"  HorizontalAlignment="Left" Height="23" Margin="245,4,0,0" Grid.Row="2" VerticalAlignment="Top" Width="120" Click="btnSaveSchedine_Click"    IsEnabled="False"/>
         <Button x:Name="btnCancellaSchedine" Content="Cancella schedine"    HorizontalAlignment="Left" Height="23" Margin="370,4,0,0" Grid.Row="2" VerticalAlignment="Top" Width="110" Click="btnCancellaSchedine_Click" IsEnabled="False"/>
+        
         <DataGrid x:Name="dgSchedine" Margin="0,30,0,0" Grid.Row="2" FontFamily="Lucida Console" FontSize="10" IsReadOnly="True" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" AutoGenerateColumns="False" ItemsSource="{Binding}" KeyDown="dgSchedine_KeyDown">
             <DataGrid.Columns>
                 <DataGridTextColumn Header="Tipo Alloggiato" Binding="{Binding TipoAlloggiato}" />
@@ -75,12 +74,13 @@
         </DataGrid>
 
         <Button x:Name="btnCheckSchedine" Content="Verifica Schedine" HorizontalAlignment="Left" Height="24" Margin="5,4,0,0" Grid.Row="3" VerticalAlignment="Top" Width="115" Click="btnCheckSchedine_Click" IsEnabled="False"/>
-        <Label x:Name="lblNumSchedine" Content="Tot. schedine: 0" HorizontalAlignment="Right" Grid.Row="3" Height="24" Margin="0,3,10,0" VerticalAlignment="Top" FontSize="10" />
+        <Label x:Name="lblNumSchedine" Content="Tot. schedine: 0" HorizontalAlignment="Center" Grid.Row="3" Height="24" Margin="0,3,10,0" VerticalAlignment="Top" FontSize="10" />
+        <Button x:Name="btnGeneraTBPRES" Content="Genera file TBPRES" HorizontalAlignment="Right" Height="23" Margin="485,4,5,0" Grid.Row="3" VerticalAlignment="Top" Width="125" Click="btnGeneraTBPRES_Click" IsEnabled="False" ToolTip="Crea il file per CityTax (imposta di soggiorno) del soggiorno corrente"/>
         <TextBox x:Name="tbEsitoVerifica" Margin="0,30,0,0" Grid.Row="3" TextWrapping="NoWrap" FontFamily="Lucida Console" FontSize="9" IsReadOnly="True" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"/>
 
         <Button x:Name="btnSendSchedine" Content="Invia Schedine" HorizontalAlignment="Left" Height="24" Margin="5,0,0,0" Grid.Row="4" VerticalAlignment="Center" Width="115" Click="btnSendSchedine_Click" IsEnabled="False"/>
-        <Button x:Name="btnTabelle" Content="Download tabelle" HorizontalAlignment="Center" Height="23" Margin="0,0,120,0" Grid.Row="4" VerticalAlignment="Center" Width="115" Click="btnTabelle_Click" IsEnabled="False" Visibility="Visible"/>
+        <Button x:Name="btnTabelle" Content="Download tabelle" HorizontalAlignment="Center" Height="23" Margin="0,0,120,0" Grid.Row="4" VerticalAlignment="Center" Width="115" Click="btnTabelle_Click" Visibility="Visible"/>
         <Button x:Name="btnDownloadRicevuta" Content="Download Ricevuta" HorizontalAlignment="Right" Height="23" Margin="0,0,120,0" Grid.Row="4" VerticalAlignment="Center" Width="115" Click="btnDownloadRicevuta_Click" IsEnabled="False"/>
-        <DatePicker x:Name="dpDataRicevuta" SelectedDate="{x:Static sys:DateTime.Now}" HorizontalAlignment="Right" Margin="0,0,10,0" Grid.Row="4" VerticalAlignment="Center" IsEnabled="False" Width="100" />
+        <DatePicker x:Name="dpDataRicevuta" SelectedDate="{x:Static sys:DateTime.Now}" HorizontalAlignment="Right" Margin="0,0,5,0" Grid.Row="4" VerticalAlignment="Center" IsEnabled="False" Width="100" />
     </Grid>
 </Window>

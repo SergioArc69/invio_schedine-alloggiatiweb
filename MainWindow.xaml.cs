@@ -121,21 +121,15 @@ namespace InvioSchedineAlloggiatiWeb
 
                 tbEsitoVerifica.Text = sEsito.ToString();
 
-                if (bEnableDownload)
-                {
-                    btnTabelle.Visibility = Visibility.Visible;
-                }
-                else
-                {
-                    btnTabelle.Visibility = Visibility.Hidden;
-                    AggiornaStatoBtnAddSchedina();
-                }
+                btnTabelle.Visibility = bEnableDownload ? Visibility.Visible : Visibility.Hidden;
             }
             else
             {
                 Directory.CreateDirectory("./Dati");
                 btnTabelle.Visibility = Visibility.Visible;
             }
+
+            AggiornaStatoBtnAddSchedina();
         }
 
         private void cbAbilitaModificaCredenziali_Clicked(object sender, RoutedEventArgs e)
@@ -208,7 +202,6 @@ namespace InvioSchedineAlloggiatiWeb
                 btnCheckToken.IsEnabled = true;
                 btnCheckSchedine.IsEnabled = true;
                 //btnSendSchedine.IsEnabled = true;
-                btnTabelle.IsEnabled = true;
                 btnDownloadRicevuta.IsEnabled = true;
                 dpDataRicevuta.IsEnabled = true;
             }
@@ -222,7 +215,6 @@ namespace InvioSchedineAlloggiatiWeb
                 btnCheckToken.IsEnabled = false;
                 btnCheckSchedine.IsEnabled = false;
                 btnSendSchedine.IsEnabled = false;
-                btnTabelle.IsEnabled = false;
                 btnDownloadRicevuta.IsEnabled = false;
                 dpDataRicevuta.IsEnabled = false;
             }
@@ -273,6 +265,7 @@ namespace InvioSchedineAlloggiatiWeb
                 lblNumSchedine.Content = string.Format("Tot. schedine: {0}", schedine.Count);
                 btnSaveSchedine.IsEnabled = schedine.Count > 0;
                 btnCancellaSchedine.IsEnabled = schedine.Count > 0;
+                btnGeneraTBPRES.IsEnabled = schedine.Count > 0;
                 AggiornaStatoBtnAddSchedina();
             }
         }
@@ -465,11 +458,8 @@ namespace InvioSchedineAlloggiatiWeb
             // chiudiamo la transazione prima di aprire il dialog.
             dgSchedine.CommitEdit(DataGridEditingUnit.Row, exitEditingMode: true);
 
-            if (dtTipiAlloggiato == null || dtStati == null || dtComuni == null || dtTipiDocumento == null)
-            {
-                MessageBox.Show("Scaricare prima le tabelle di riferimento.", "Tabelle non disponibili", MessageBoxButton.OK, MessageBoxImage.Warning);
+            if (!TabelleDisponibili())
                 return;
-            }
 
             DataGridRow row = sender as DataGridRow;
             RecordSchedina rs = (RecordSchedina)row.Item;
@@ -491,14 +481,18 @@ namespace InvioSchedineAlloggiatiWeb
             }
         }
 
+        private bool TabelleDisponibili()
+        {
+            if (dtTipiAlloggiato != null && dtStati != null && dtComuni != null && dtTipiDocumento != null && dtLuoghi != null)
+                return true;
+
+            MessageBox.Show("Tabelle di riferimento non disponibili: effettuare il Login e poi 'Download tabelle'.",
+                            "Tabelle non disponibili", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return false;
+        }
+
         private void AggiornaStatoBtnAddSchedina()
         {
-            if (dtTipiAlloggiato == null || dtStati == null || dtComuni == null || dtTipiDocumento == null)
-            {
-                btnAddSchedina.IsEnabled = false;
-                return;
-            }
-
             // Con una schedina OSPITE SINGOLO non si possono aggiungere altre schedine
             if (schedine.Count > 0 && schedine[0].TipoAlloggiato.Trim() == "16")
             {
@@ -523,6 +517,9 @@ namespace InvioSchedineAlloggiatiWeb
 
         private void btnAddSchedina_Click(object sender, RoutedEventArgs e)
         {
+            if (!TabelleDisponibili())
+                return;
+
             bool isPrincipal = schedine.Count == 0;
             RecordSchedina rs = new RecordSchedina();
             if (!isPrincipal)
@@ -548,6 +545,7 @@ namespace InvioSchedineAlloggiatiWeb
                 lblNumSchedine.Content = string.Format("Tot. schedine: {0}", schedine.Count);
                 btnSaveSchedine.IsEnabled = true;
                 btnCancellaSchedine.IsEnabled = true;
+                btnGeneraTBPRES.IsEnabled = true;
                 AggiornaStatoBtnAddSchedina();
             }
         }
@@ -576,6 +574,7 @@ namespace InvioSchedineAlloggiatiWeb
                 btnSaveSchedine.IsEnabled = false;
             AggiornaStatoBtnAddSchedina();
             btnCancellaSchedine.IsEnabled = schedine.Count > 0;
+            btnGeneraTBPRES.IsEnabled = schedine.Count > 0;
             e.Handled = true;
         }
 
@@ -595,7 +594,27 @@ namespace InvioSchedineAlloggiatiWeb
             lblNumSchedine.Content = "Tot. schedine: 0";
             btnSaveSchedine.IsEnabled = false;
             btnCancellaSchedine.IsEnabled = false;
+            btnGeneraTBPRES.IsEnabled = false;
             AggiornaStatoBtnAddSchedina();
+        }
+
+        private void btnGeneraTBPRES_Click(object sender, RoutedEventArgs e)
+        {
+            dgSchedine.CommitEdit(DataGridEditingUnit.Row, exitEditingMode: true);
+
+            string errore = GeneraTBPRES.VerificaSchedine(schedine);
+            if (errore != null)
+            {
+                MessageBox.Show(errore, "Genera file TBPRES", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            var dlg = new GeneraTBPRES(schedine) { Owner = this };
+            if (dlg.ShowDialog() == true)
+            {
+                tbEsitoVerifica.Text = dlg.Esito;
+                sbItem.Content = "File TBPRES generato.";
+            }
         }
 
         private void btnCheckToken_Click(object sender, RoutedEventArgs e)
@@ -611,17 +630,42 @@ namespace InvioSchedineAlloggiatiWeb
             }
         }
         
-        private void btnTabelle_Click(object sender, RoutedEventArgs e)
+        private const string UrlTabellePortale = "https://alloggiatiweb.poliziadistato.it/PortaleAlloggiati/ashx/Download.ashx";
+
+        /// <summary>
+        /// Scarica una tabella pubblica dal Portale Alloggiati (non richiede login) e la converte
+        /// nel formato restituito dal web service: separatore ';' e righe terminate da '\n'.
+        /// </summary>
+        private static async Task<string> ScaricaTabellaPortale(int id, string nome)
+        {
+            System.Net.ServicePointManager.SecurityProtocol |= System.Net.SecurityProtocolType.Tls12;
+            using (var wc = new System.Net.WebClient { Encoding = Encoding.GetEncoding("ISO-8859-1") })
+            {
+                string csv = await wc.DownloadStringTaskAsync($"{UrlTabellePortale}?ID={id}&N={nome}");
+                csv = csv.Replace("\r\n", "\n").Replace("\r", "\n").Replace(',', ';');
+                if (!csv.StartsWith("Codice;"))
+                    throw new InvalidDataException($"contenuto inatteso per la tabella {nome}");
+                return csv;
+            }
+        }
+
+        private static string SenzaIntestazione(string csv)
+        {
+            int i = csv.IndexOf('\n');
+            return i < 0 ? "" : csv.Substring(i + 1);
+        }
+
+        private async void btnTabelle_Click(object sender, RoutedEventArgs e)
         {
             bool Ok = true;
-            
-            StringBuilder sEsito = new StringBuilder("Download Tabelle:\n");
-            string csv = "";
-            EsitoOperazioneServizio eos = soapClientAW.Tabella(tbUsername.Text, tiToken.token, TipoTabella.Tipi_Alloggiato, ref csv);
-            if (eos.esito)
+            btnTabelle.IsEnabled = false;
+            sbItem.Content = "Download Tabelle dal Portale Alloggiati in corso...";
+
+            StringBuilder sEsito = new StringBuilder("Download Tabelle (Portale Alloggiati):\n");
+            try
             {
+                string csv = await ScaricaTabellaPortale(3, "TIPO_ALLOGGIATO");
                 File.WriteAllText("./Dati/TipiAlloggiato.csv", csv);
-                //tbEsitoVerifica.Text = csv;
 
                 dtTipiAlloggiato = Utils.LoadCSVintoDataTable(csv);
                 sEsito.AppendFormat("  Tabella 'Tipi_Alloggiato': Ok ({0} Righe)\n", dtTipiAlloggiato.Rows.Count);
@@ -629,48 +673,48 @@ namespace InvioSchedineAlloggiatiWeb
                 dtTipiAlloggiatoPrincipale = dtTipiAlloggiato.Select("Codice IN ('16','17','18')", "Descrizione").CopyToDataTable();
                 dtTipiAlloggiatoAltro = dtTipiAlloggiato.Select("Codice NOT IN ('16','17','18')", "Descrizione").CopyToDataTable();
             }
-            else
+            catch (Exception ex)
             {
-                sEsito.AppendFormat("  Tabella 'Tipi_Alloggiato': Error {0}\n", eos.ErroreDes);
+                sEsito.AppendFormat("  Tabella 'Tipi_Alloggiato': Error {0}\n", ex.Message);
                 Ok = false;
             }
 
-            csv = "";
-            eos = soapClientAW.Tabella(tbUsername.Text, tiToken.token, TipoTabella.Tipi_Documento, ref csv);
-            if (eos.esito)
+            try
             {
+                string csv = await ScaricaTabellaPortale(2, "DOCUMENTI");
                 File.WriteAllText("./Dati/TipiDocumento.csv", csv);
-                //tbEsitoVerifica.Text = csv;
 
                 dtTipiDocumento = Utils.LoadCSVintoDataTable(csv);
                 sEsito.AppendFormat("  Tabella 'Tipi_Documento':  Ok ({0} Righe)\n", dtTipiDocumento.Rows.Count);
             }
-            else
+            catch (Exception ex)
             {
-                sEsito.AppendFormat("  Tabella 'Tipi_Documento':  Error {0}\n", eos.ErroreDes);
+                sEsito.AppendFormat("  Tabella 'Tipi_Documento':  Error {0}\n", ex.Message);
                 Ok = false;
             }
 
-            csv = "";
-            eos = soapClientAW.Tabella(tbUsername.Text, tiToken.token, TipoTabella.Luoghi, ref csv);
-            if (eos.esito)
+            try
             {
+                // Luoghi = Comuni + Stati (come la tabella Luoghi del web service)
+                string comuni = await ScaricaTabellaPortale(0, "COMUNI");
+                string stati  = await ScaricaTabellaPortale(1, "STATI");
+                string csv = comuni.TrimEnd('\n') + "\n" + SenzaIntestazione(stati);
                 File.WriteAllText("./Dati/Luoghi.csv", csv);
-                //tbEsitoVerifica.Text = csv;
 
                 dtLuoghi = Utils.LoadCSVintoDataTable(csv);
                 dtStati = dtLuoghi.Select("Provincia = 'ES'", "Descrizione").CopyToDataTable();
                 dtComuni = dtLuoghi.Select("Provincia <> 'ES'", "Descrizione").CopyToDataTable();
 
-                sEsito.AppendFormat("  Tabella 'Luoghi':          Ok ({0} Righe\n", dtLuoghi.Rows.Count);
+                sEsito.AppendFormat("  Tabella 'Luoghi':          Ok ({0} Righe)\n", dtLuoghi.Rows.Count);
             }
-            else
+            catch (Exception ex)
             {
-                sEsito.AppendFormat("  Tabella 'Luoghi':          Error {0}\n", eos.ErroreDes);
+                sEsito.AppendFormat("  Tabella 'Luoghi':          Error {0}\n", ex.Message);
                 Ok = false;
             }
 
             tbEsitoVerifica.Text = sEsito.ToString();
+            btnTabelle.IsEnabled = true;
             if (Ok)
             {
                 sbItem.Content = "Download Tabelle: Ok!";
